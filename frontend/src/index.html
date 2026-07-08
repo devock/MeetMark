@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MeetMark</title>
+    <link rel="stylesheet" href="styles/output.css" />
+  </head>
+  <body class="bg-canvas text-ink h-screen overflow-hidden select-none">
+
+    <!-- Halo décoratif -->
+    <div class="pointer-events-none fixed inset-0"
+      style="background:radial-gradient(800px 460px at 88% -8%, rgba(124,107,255,0.10), transparent 60%), radial-gradient(560px 340px at 100% 100%, rgba(255,107,157,0.08), transparent 60%);"></div>
+
+    <div class="relative flex h-full">
+
+      <!-- Sidebar -->
+      <aside class="flex w-56 flex-none flex-col border-r border-ink/10 bg-white/55 px-3.5 py-5 backdrop-blur-md">
+        <div class="flex items-center gap-2.5 px-1.5 pb-6">
+          <img src="assets/meetmark-icon.svg" alt="" class="h-7 w-7 flex-none" />
+          <span class="text-[14.5px] font-semibold tracking-tight">MeetMark</span>
+        </div>
+
+        <nav class="flex flex-col gap-0.5">
+          <button id="tab-btn-live" class="nav-item active">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="flex-none"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="2"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span data-i18n="nav.live">Microphone</span>
+          </button>
+          <button id="tab-btn-file" class="nav-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="flex-none"><path d="M12 16V4M12 4l-5 5M12 4l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span data-i18n="nav.file">Fichier audio</span>
+          </button>
+          <button id="tab-btn-summary" class="nav-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="flex-none"><path d="M7 3h7l4 4v14H7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 12h6M10 16h6M10 8h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span data-i18n="nav.summary">Compte rendu</span>
+          </button>
+          <button id="tab-btn-settings" class="nav-item">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="flex-none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span data-i18n="nav.settings">Paramètres</span>
+          </button>
+        </nav>
+
+        <div class="mt-auto">
+          <div class="flex items-center gap-2.5 rounded-[10px] bg-ink/5 px-2.5 py-2.5">
+            <img src="assets/meetmark-icon.svg" alt="" class="h-[22px] w-[22px] flex-none" />
+            <div class="min-w-0 flex-1">
+              <p class="text-[11.5px] font-semibold text-ink" data-i18n="sidebar.tray_title">Barre système</p>
+              <p class="text-[10.5px] text-mist" data-i18n="sidebar.tray_sub">Actif en arrière-plan</p>
+            </div>
+            <span class="h-[7px] w-[7px] flex-none rounded-full bg-green-500"></span>
+          </div>
+          <button id="btn-quit-app" title="Fermer complètement l'application" data-i18n-title="sidebar.quit_title"
+            class="mt-2 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium text-mist transition-colors hover:bg-red-50 hover:text-red-500">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" class="flex-none"><path d="M12 2v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17.7 5.3a8 8 0 1 1-11.4 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span data-i18n="sidebar.quit">Quitter</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Colonne principale -->
+      <div class="flex min-w-0 flex-1 flex-col">
+
+        <!-- Bandeau de statut -->
+        <div id="status-bar" class="flex flex-none items-center gap-2 border-b border-ink/10 px-7 py-2.5">
+          <span id="status-dot" class="h-[7px] w-[7px] rounded-full bg-pale"></span>
+          <span id="status-text" class="text-xs font-medium text-fog">En attente…</span>
+          <div id="download-bar" class="hidden flex-1 flex items-center gap-3">
+            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-lav/15">
+              <div id="download-bar-fill" class="h-full rounded-full transition-all duration-150" style="width:0%;background:linear-gradient(90deg,#7c6bff,#ff6b9d);"></div>
+            </div>
+            <span id="download-stats" class="whitespace-nowrap font-mono text-xs tabular-nums text-fog">0% · —</span>
+          </div>
+          <div class="flex-1"></div>
+          <kbd id="hotkey-display" class="rounded-md border border-ink/10 px-2 py-1 font-mono text-[11px] text-fog">—</kbd>
+        </div>
+
+        <!-- Contenu -->
+        <div class="min-h-0 flex-1 overflow-y-auto px-8 py-7">
+
+          <!-- Onglet 1 : Microphone -->
+          <main id="tab-live" class="flex h-full gap-6">
+
+            <div class="flex min-w-0 flex-1 flex-col">
+              <h1 class="text-[19px] font-semibold tracking-tight" data-i18n="live.title">Dictée micro</h1>
+              <p class="mb-4 mt-1 text-[13px] text-mist">
+                <span data-i18n="live.hint_before">Appuyez sur </span><span id="mic-hotkey" class="font-medium text-dusk">—</span><span data-i18n="live.hint_after"> n'importe où pour dicter</span>
+              </p>
+              <textarea
+                id="transcript"
+                class="min-h-0 flex-1 resize-none rounded-[14px] border-[1.5px] border-ink/10 bg-white px-5 py-4 text-sm leading-7 text-night placeholder-haze transition-colors focus:border-lav/60 focus:outline-none"
+                placeholder="La transcription apparaîtra ici…" data-i18n-placeholder="live.placeholder"
+                spellcheck="false"
+              ></textarea>
+              <div class="mt-3.5 flex gap-2.5">
+                <button id="btn-record" class="btn-gradient" data-i18n="live.start">Démarrer</button>
+                <button id="btn-copy" class="btn-ghost" disabled data-i18n="live.copy">Copier</button>
+                <button id="btn-clear" class="btn-ghost" disabled data-i18n="live.clear">Effacer</button>
+              </div>
+            </div>
+
+            <!-- Historique des dictées -->
+            <div class="flex w-56 flex-none flex-col overflow-hidden">
+              <div class="mb-2.5 flex flex-none items-center justify-between">
+                <span class="section-title mb-0" data-i18n="live.history">Historique</span>
+                <button id="btn-clear-live-history" class="px-1 text-sm font-bold leading-none text-haze transition hover:text-red-500"
+                  title="Tout effacer" data-i18n-title="live.history_clear">×</button>
+              </div>
+              <div id="live-history" class="flex-1 overflow-y-auto">
+                <p id="live-history-empty" class="mt-6 px-3 text-center text-xs text-haze" data-i18n="live.history_empty">Aucune dictée</p>
+              </div>
+            </div>
+          </main>
+
+          <!-- Onglet 2 : Fichier audio -->
+          <div id="tab-file" class="hidden h-full gap-6 flex">
+
+            <!-- Colonne principale -->
+            <div class="flex min-w-0 flex-1 flex-col">
+              <h1 class="text-[19px] font-semibold tracking-tight" data-i18n="file.title">Transcrire un fichier</h1>
+              <p class="mb-4 mt-1 text-[13px] text-mist" data-i18n="file.subtitle">Import, langue et diarisation des intervenants</p>
+
+              <!-- Zone de dépôt -->
+              <div id="upload-zone" class="dropzone mb-4 flex-none">
+                <div class="mx-auto mb-3 flex h-[42px] w-[42px] items-center justify-center rounded-xl bg-lav/10">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 16V4M12 4l-5 5M12 4l5 5" stroke="#7c6bff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="#7c6bff" stroke-width="2" stroke-linecap="round"/></svg>
+                </div>
+                <p id="upload-filename" class="text-sm font-semibold text-ink" data-i18n="file.drop">Glissez un fichier audio ici ou cliquez pour choisir</p>
+                <p class="mt-1 text-xs text-haze" data-i18n="file.formats">mp3, wav, m4a, ogg, flac, mp4, opus…</p>
+                <input type="file" id="audio-file-input" class="hidden"
+                  accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm,.aac,.opus" />
+              </div>
+
+              <!-- Options -->
+              <div class="mb-4 flex flex-none flex-wrap items-center gap-2.5">
+                <select id="file-language" class="field-inline">
+                  <option value="auto" data-i18n="lang.auto">Détection auto</option>
+                  <option value="fr" data-i18n="lang.fr">Français</option>
+                  <option value="en" data-i18n="lang.en">Anglais</option>
+                  <option value="de" data-i18n="lang.de">Allemand</option>
+                  <option value="es" data-i18n="lang.es">Espagnol</option>
+                  <option value="it" data-i18n="lang.it">Italien</option>
+                  <option value="pt" data-i18n="lang.pt">Portugais</option>
+                  <option value="nl" data-i18n="lang.nl">Néerlandais</option>
+                  <option value="pl" data-i18n="lang.pl">Polonais</option>
+                  <option value="ru" data-i18n="lang.ru">Russe</option>
+                  <option value="ja" data-i18n="lang.ja">Japonais</option>
+                  <option value="zh" data-i18n="lang.zh">Chinois</option>
+                  <option value="ar" data-i18n="lang.ar">Arabe</option>
+                </select>
+
+                <label class="field-inline flex cursor-pointer items-center gap-2">
+                  <input type="checkbox" id="diarize-toggle" class="h-4 w-4 rounded border-ink/20 accent-[#7c6bff]" />
+                  <span data-i18n="file.diarize">Diarisation</span>
+                </label>
+
+                <input type="number" id="num-speakers" min="1" max="20" placeholder="Nb (auto)" data-i18n-placeholder="file.num_speakers_ph"
+                  title="Nombre de locuteurs — laisser vide pour détection automatique" data-i18n-title="file.num_speakers_title"
+                  class="field-inline hidden w-24" />
+
+                <button id="btn-transcribe-file" class="btn-gradient ml-auto" disabled data-i18n="file.transcribe">Transcrire</button>
+                <button id="btn-cancel-transcribe" class="btn-ghost hidden !text-red-500"
+                  title="Annuler la transcription en cours" data-i18n-title="file.cancel_title" data-i18n="file.cancel">Annuler</button>
+              </div>
+
+              <!-- Avertissement token diarisation -->
+              <p id="diarize-warning" class="mb-4 hidden flex-none rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700" data-i18n="file.diarize_warning">
+                La diarisation requiert un token Hugging Face. Ajoutez-le dans les Paramètres.
+              </p>
+
+              <!-- Résultat -->
+              <div id="file-result-area" class="hidden flex min-h-0 flex-1 flex-col gap-2">
+                <div class="flex flex-none items-center gap-2">
+                  <label for="file-result-title" class="section-title mb-0 whitespace-nowrap" data-i18n="file.result_name">Nom du fichier :</label>
+                  <div class="relative min-w-0 flex-1">
+                    <input id="file-result-title" type="text" spellcheck="false"
+                      title="Renommer le fichier (Entrée pour valider)" data-i18n-title="file.rename_title"
+                      class="w-full truncate rounded-md border border-ink/10 bg-white py-1 pl-2 pr-7 text-xs font-medium text-dusk transition-colors hover:border-lav/40 focus:border-lav/50 focus:outline-none focus:ring-2 focus:ring-lav/20" />
+                    <svg class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-haze" width="12" height="12" viewBox="0 0 24 24" fill="none">
+                      <path d="M17 3l4 4L8 20H4v-4L17 3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+                <div id="speaker-editor" class="hidden flex flex-none flex-wrap items-center gap-2">
+                  <span class="section-title mb-0" data-i18n="file.speakers">Locuteurs :</span>
+                  <div id="speaker-inputs" class="flex flex-wrap items-center gap-2"></div>
+                </div>
+                <div class="flex flex-none items-center gap-2">
+                  <span class="section-title mb-0 flex-1" data-i18n="file.transcription">Transcription</span>
+                  <select id="export-format" class="field-inline !py-1 text-xs">
+                    <option value="srt">SRT</option>
+                    <option value="vtt">VTT</option>
+                    <option value="txt">TXT</option>
+                    <option value="json">JSON</option>
+                  </select>
+                  <button id="btn-export-file" class="btn-ghost-sm" data-i18n="file.export">Exporter</button>
+                  <button id="btn-copy-file-result" class="btn-gradient-sm" data-i18n="file.copy">Copier</button>
+                  <button id="btn-open-md" class="btn-ghost-sm" data-i18n="file.open_md">Voir .md</button>
+                </div>
+                <textarea id="file-result-content" readonly
+                  class="min-h-0 flex-1 resize-none overflow-auto rounded-xl border border-ink/10 bg-white p-4 font-mono text-xs leading-relaxed text-night focus:outline-none"
+                ></textarea>
+              </div>
+            </div>
+
+            <!-- Historique -->
+            <div class="flex w-56 flex-none flex-col overflow-hidden">
+              <div class="mb-2.5 flex flex-none items-center justify-between">
+                <span class="section-title mb-0" data-i18n="file.history">Historique</span>
+                <button id="btn-refresh-history" class="px-1 text-sm font-bold leading-none text-haze transition hover:text-dusk" title="Rafraîchir" data-i18n-title="file.refresh">↻</button>
+              </div>
+              <input id="history-search" type="search" spellcheck="false"
+                placeholder="Rechercher…" data-i18n-placeholder="file.search_ph"
+                class="mb-2 flex-none rounded-md border border-ink/10 bg-white px-2.5 py-1.5 text-xs text-night placeholder-haze focus:border-lav/50 focus:outline-none" />
+              <div id="transcription-history" class="flex-1 overflow-y-auto">
+                <p id="history-empty" class="mt-6 px-3 text-center text-xs text-haze" data-i18n="file.history_empty">Aucune transcription</p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Onglet 3 : Compte rendu -->
+          <div id="tab-summary" class="hidden h-full max-w-4xl flex-col gap-4 flex">
+            <div class="flex-none">
+              <h1 class="text-[19px] font-semibold tracking-tight" data-i18n="summary.title">Compte rendu</h1>
+              <p class="mt-1 text-[13px] text-mist" data-i18n="summary.subtitle">Générez une synthèse structurée depuis une transcription</p>
+            </div>
+
+            <!-- Source + modèle -->
+            <div class="flex flex-none flex-wrap items-center gap-2.5">
+              <select id="summary-source" class="field-inline min-w-0 flex-1">
+                <option value="" data-i18n="summary.free_text">— Texte libre (collez ci-dessous) —</option>
+              </select>
+              <button id="btn-refresh-sources" class="px-1 text-sm font-bold leading-none text-haze transition hover:text-dusk" title="Rafraîchir la liste" data-i18n-title="summary.refresh_title">↻</button>
+              <select id="summary-template" class="field-inline"></select>
+              <button id="btn-generate-summary" class="btn-gradient whitespace-nowrap" disabled data-i18n="summary.generate">Générer</button>
+            </div>
+
+            <!-- Texte source -->
+            <textarea id="summary-input"
+              class="h-32 flex-none resize-none rounded-xl border border-ink/10 bg-white px-3.5 py-3 font-mono text-[11.5px] leading-relaxed text-fog placeholder-haze focus:border-lav/50 focus:outline-none"
+              placeholder="Collez une transcription ici, ou choisissez-en une dans la liste ci-dessus…" data-i18n-placeholder="summary.input_ph"
+              spellcheck="false"></textarea>
+
+            <p class="flex-none text-xs text-haze -mt-2"><span id="summary-model-info"></span></p>
+
+            <!-- Avertissement Ollama -->
+            <p id="ollama-warning" class="hidden flex-none rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700" data-i18n="summary.ollama_warning">
+              Ollama n'est pas joignable. Lancez Ollama pour générer des comptes rendus.
+            </p>
+
+            <!-- Résultat -->
+            <div id="summary-result-area" class="hidden flex min-h-0 flex-1 flex-col rounded-[14px] border border-ink/10 bg-white px-6 py-5 shadow-[0_2px_14px_rgba(28,26,38,0.05)]">
+              <div class="mb-3 flex flex-none items-center justify-between">
+                <span class="text-[11.5px] font-bold uppercase tracking-wider"
+                  style="background:linear-gradient(90deg,#7c6bff,#ff6b9d); -webkit-background-clip:text; background-clip:text; color:transparent;" data-i18n="summary.result">Compte rendu</span>
+                <div class="flex gap-2">
+                  <button id="btn-copy-summary" class="btn-gradient-sm" data-i18n="summary.copy">Copier</button>
+                  <button id="btn-save-summary" class="btn-ghost-sm" data-i18n="summary.save">Enregistrer .md</button>
+                  <button id="btn-open-summary" class="btn-ghost-sm hidden" data-i18n="summary.open">Voir .md</button>
+                </div>
+              </div>
+              <div id="summary-progress" class="mb-3 hidden flex-none">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="text-xs font-medium text-fog" data-i18n="summary.progress">Génération en cours…</span>
+                  <span id="summary-progress-stats" class="text-xs tabular-nums text-haze">0 s</span>
+                </div>
+                <div class="progress-indeterminate h-1.5 rounded-full"></div>
+              </div>
+              <textarea id="summary-output" readonly
+                class="min-h-0 flex-1 resize-none overflow-auto border-none bg-transparent text-[13.5px] leading-7 text-night focus:outline-none"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Onglet 4 : Paramètres -->
+          <div id="tab-settings" class="hidden">
+            <div class="flex max-w-2xl flex-col gap-6">
+
+              <div>
+                <p class="section-title" data-i18n="st.interface">Interface</p>
+                <div class="card">
+                  <div>
+                    <label class="field-label" data-i18n="st.ui_language">Langue de l'interface</label>
+                    <select id="setting-ui-language" class="field">
+                      <option value="fr">Français</option>
+                      <option value="en">English</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p class="section-title" data-i18n="st.transcription">Transcription</p>
+                <div class="card">
+                  <div>
+                    <label class="field-label" data-i18n="st.model">Modèle Whisper</label>
+                    <select id="setting-model" class="field">
+                      <option value="tiny">tiny (~39 Mo)</option>
+                      <option value="base" selected>base (~74 Mo)</option>
+                      <option value="small">small (~244 Mo)</option>
+                      <option value="medium">medium (~769 Mo)</option>
+                      <option value="large-v3-turbo">large-v3-turbo (~809 Mo)</option>
+                      <option value="large-v3">large-v3 (~1,5 Go)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.device">Matériel (transcription et diarisation)</label>
+                    <select id="setting-device" class="field">
+                      <option value="auto" selected data-i18n="st.device_auto">Automatique — GPU NVIDIA si disponible, sinon CPU</option>
+                      <option value="cuda" data-i18n="st.device_cuda">GPU NVIDIA (CUDA)</option>
+                      <option value="cpu" data-i18n="st.device_cpu">CPU uniquement</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.input_device">Microphone</label>
+                    <select id="setting-input-device" class="field">
+                      <option value="" data-i18n="st.input_default">Périphérique par défaut</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.capture">Source de capture</label>
+                    <select id="setting-capture-source" class="field">
+                      <option value="mic" selected data-i18n="st.capture_mic">Microphone</option>
+                      <option value="system" data-i18n="st.capture_system">Audio du système (haut-parleurs)</option>
+                      <option value="both" data-i18n="st.capture_both">Microphone + audio du système (réunions)</option>
+                    </select>
+                    <p id="capture-source-hint" class="field-hint" data-i18n="st.capture_hint">« Audio du système » capture ce que vous entendez (visio, vidéos…).</p>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.language">Langue audio</label>
+                    <select id="setting-language" class="field">
+                      <option value="auto" data-i18n="lang.auto_full">Détection automatique</option>
+                      <option value="fr" data-i18n="lang.fr">Français</option>
+                      <option value="en" data-i18n="lang.en">Anglais</option>
+                      <option value="de" data-i18n="lang.de">Allemand</option>
+                      <option value="es" data-i18n="lang.es">Espagnol</option>
+                      <option value="it" data-i18n="lang.it">Italien</option>
+                      <option value="pt" data-i18n="lang.pt">Portugais</option>
+                      <option value="nl" data-i18n="lang.nl">Néerlandais</option>
+                      <option value="pl" data-i18n="lang.pl">Polonais</option>
+                      <option value="ru" data-i18n="lang.ru">Russe</option>
+                      <option value="ja" data-i18n="lang.ja">Japonais</option>
+                      <option value="zh" data-i18n="lang.zh">Chinois</option>
+                      <option value="ar" data-i18n="lang.ar">Arabe</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.task">Tâche</label>
+                    <select id="setting-task" class="field">
+                      <option value="transcribe" selected data-i18n="st.task_transcribe">Transcrire (texte dans la langue parlée)</option>
+                      <option value="translate" data-i18n="st.task_translate">Traduire en anglais</option>
+                    </select>
+                    <p id="task-turbo-warning" class="mt-2 hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700" data-i18n="st.task_turbo_warning">
+                      Le modèle large-v3-turbo ne sait pas traduire (il a été distillé sans données de traduction). Choisissez un autre modèle (ex : large-v3, medium) pour la traduction.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.output">Sortie de la dictée micro</label>
+                    <select id="setting-output-mode" class="field">
+                      <option value="insert" selected data-i18n="st.output_insert">Afficher dans le champ texte</option>
+                      <option value="clipboard" data-i18n="st.output_clipboard">Copier dans le presse-papier</option>
+                      <option value="clipboard_paste" data-i18n="st.output_paste">Copier et coller dans l'application active</option>
+                    </select>
+                    <p class="field-hint" data-i18n="st.output_hint">« Copier et coller » simule Ctrl+V dans l'application qui a le focus.</p>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.vocab">Vocabulaire personnalisé</label>
+                    <textarea id="setting-extra-prompt" rows="3" class="field resize-none"
+                      placeholder="ex : Obsidian, Notion, Figma, onco, chimiothérapie…" data-i18n-placeholder="st.vocab_ph"></textarea>
+                    <p class="field-hint" data-i18n="st.vocab_hint">Termes spécifiques à ton domaine, séparés par des virgules.</p>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.hotkey">Raccourci clavier</label>
+                    <input id="setting-hotkey" type="text" readonly
+                      class="field cursor-pointer bg-canvas font-mono focus:bg-lav/5"
+                      placeholder="Cliquez ici puis appuyez sur votre raccourci" data-i18n-placeholder="st.hotkey_ph" />
+                    <p id="hotkey-hint" class="field-hint text-haze" data-i18n="st.hotkey_hint">Cliquez sur le champ puis appuyez sur la combinaison souhaitée (ex : Ctrl + Shift + R)</p>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.hotkey_mode">Mode du raccourci</label>
+                    <select id="setting-hotkey-mode" class="field">
+                      <option value="toggle" selected data-i18n="st.hotkey_toggle">Un appui démarre, un appui arrête</option>
+                      <option value="push_to_talk" data-i18n="st.hotkey_ptt">Maintenir enfoncé pour dicter (push-to-talk)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.hf_token">Token Hugging Face (diarisation)</label>
+                    <div class="relative">
+                      <input id="setting-hf-token" type="password" class="field pr-10 font-mono" placeholder="hf_…" />
+                      <button id="btn-toggle-hf-token" type="button" tabindex="-1"
+                        title="Afficher / masquer le token" data-i18n-title="st.hf_toggle"
+                        class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-haze transition-colors hover:bg-ink/5 hover:text-dusk">
+                        <svg id="hf-eye-open" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+                        </svg>
+                        <svg id="hf-eye-closed" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                          <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+                          <path d="M4 20 20 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                      </button>
+                    </div>
+                    <p class="field-hint">
+                      <span data-i18n="st.hf_hint">Requis pour la diarisation avec pyannote.audio.</span>
+                      <a href="#" id="hf-token-help-link" class="text-lav hover:underline" data-i18n="st.hf_link">Comment l'obtenir ?</a>
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p class="section-title" data-i18n="st.post">Dictée intelligente</p>
+                <div class="card">
+                  <div>
+                    <label class="flex cursor-pointer items-center gap-2.5">
+                      <input type="checkbox" id="setting-post-process" class="h-4 w-4 rounded border-ink/20 accent-[#7c6bff]" />
+                      <span class="text-[13px] font-medium text-ink" data-i18n="st.post_enable">Corriger la dictée avec un modèle local (Ollama)</span>
+                    </label>
+                    <p class="field-hint" data-i18n="st.post_hint">Le texte dicté est envoyé à Ollama avec ces instructions avant d'être livré (ponctuation, hésitations…).</p>
+                  </div>
+
+                  <div id="post-process-block" class="flex flex-col gap-4">
+                    <div>
+                      <label class="field-label" data-i18n="st.post_model">Modèle Ollama du post-traitement</label>
+                      <select id="setting-post-process-model" class="field"></select>
+                    </div>
+                    <div>
+                      <label class="field-label" data-i18n="st.post_prompt">Instructions de correction</label>
+                      <textarea id="setting-post-process-prompt" rows="4" spellcheck="false"
+                        class="field resize-y font-mono text-xs leading-relaxed"></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <p class="section-title" data-i18n="st.reports">Comptes rendus</p>
+                <div class="card">
+                  <div>
+                    <label class="field-label" data-i18n="st.engine">Moteur des comptes rendus</label>
+                    <select id="setting-summary-engine" class="field">
+                      <option value="ollama" selected data-i18n="st.engine_ollama">Ollama (modèle local)</option>
+                      <option value="cli" data-i18n="st.engine_cli">Commande CLI (claude, copilot…)</option>
+                    </select>
+                  </div>
+
+                  <div id="summary-ollama-block" class="flex flex-col gap-4">
+                    <div>
+                      <label class="field-label" data-i18n="st.ollama_url">URL du serveur Ollama</label>
+                      <input id="setting-ollama-url" type="text" spellcheck="false" class="field font-mono"
+                        placeholder="http://127.0.0.1:11434" />
+                      <p class="field-hint" data-i18n="st.ollama_url_hint">Adresse IP et port de votre instance Ollama. Laissez vide pour la valeur par défaut (instance locale).</p>
+                    </div>
+                    <div>
+                      <label class="field-label" data-i18n="st.summary_model">Modèle Ollama</label>
+                      <select id="setting-summary-model" class="field"></select>
+                      <p id="summary-model-hint" class="field-hint" data-i18n="st.models_hint">Modèles installés dans Ollama.</p>
+                    </div>
+                  </div>
+
+                  <div id="summary-cli-block" class="hidden">
+                    <label class="field-label" data-i18n="st.cli">Commande CLI</label>
+                    <input id="setting-summary-cli" type="text" spellcheck="false" class="field font-mono" placeholder="ex : claude -p" />
+                    <p class="field-hint" data-i18n-html="st.cli_hint_html">
+                      Le prompt complet est envoyé sur l'entrée standard de la commande ; sa sortie devient le compte rendu.
+                      Exemples : <code>claude -p</code>, <code>copilot -p</code>.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label class="field-label" data-i18n="st.templates">Prompts des comptes rendus</label>
+                    <div class="mb-2 flex items-center gap-2">
+                      <select id="setting-template-select" class="field flex-1"></select>
+                      <button id="btn-template-add" title="Ajouter un type de compte rendu" data-i18n-title="st.template_add"
+                        class="btn-ghost-sm px-2.5 font-bold leading-none">+</button>
+                      <button id="btn-template-delete" title="Supprimer ce type de compte rendu" data-i18n-title="st.template_delete"
+                        class="btn-ghost-sm px-2.5 font-bold leading-none !text-red-500">×</button>
+                    </div>
+                    <input id="setting-template-name" type="text" spellcheck="false" class="field mb-2"
+                      placeholder="Nom du type de compte rendu" data-i18n-placeholder="st.template_name_ph" />
+                    <textarea id="setting-template-prompt" rows="6" spellcheck="false"
+                      class="field resize-y font-mono text-xs leading-relaxed"
+                      placeholder="Instructions données au modèle. La transcription est ajoutée automatiquement à la suite." data-i18n-placeholder="st.template_prompt_ph"></textarea>
+                    <p class="field-hint" data-i18n="st.template_hint">La transcription est ajoutée automatiquement à la fin du prompt.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 pb-6">
+                <button id="btn-settings-reset" class="btn-ghost mr-auto !text-red-500"
+                  title="Rétablir tous les paramètres par défaut" data-i18n-title="st.reset_title" data-i18n="st.reset">Réinitialiser</button>
+                <button id="btn-settings-cancel" class="btn-ghost" data-i18n="st.cancel">Annuler</button>
+                <button id="btn-settings-save" class="btn-gradient" data-i18n="st.save">Enregistrer</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <script src="i18n.js"></script>
+    <script src="renderer.js"></script>
+  </body>
+</html>

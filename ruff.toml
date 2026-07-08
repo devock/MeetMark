@@ -1,0 +1,7 @@
+target-version = "py311"
+line-length = 120
+include = ["backend/**/*.py"]
+
+[lint]
+# Règles pyflakes + erreurs pycodestyle ; E501 (longueur de ligne) non bloquant
+select = ["E4", "E7", "E9", "F", "W"]

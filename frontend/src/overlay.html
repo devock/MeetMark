@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MeetMark — VU-mètre</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+        user-select: none;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      }
+      #pill {
+        box-sizing: border-box;
+        width: 260px;
+        height: 56px;
+        border-radius: 999px;
+        background: rgba(28, 26, 38, 0.92);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 20px;
+        box-shadow: 0 10px 30px rgba(28, 26, 38, 0.35);
+      }
+      #rec-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #ef4444;
+        flex-shrink: 0;
+        animation: pulseDot 1.4s ease-out infinite;
+      }
+      @keyframes pulseDot {
+        0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+        100% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      }
+      #vu {
+        flex: 1;
+        height: 22px;
+      }
+      #timer {
+        flex-shrink: 0;
+        min-width: 38px;
+        font-variant-numeric: tabular-nums;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #fff;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="pill">
+      <span id="rec-dot"></span>
+      <canvas id="vu" width="146" height="22"></canvas>
+      <span id="timer">00:00</span>
+    </div>
+
+    <script>
+      const WS_URL = "ws://127.0.0.1:8765/ws";
+
+      const canvas = document.getElementById("vu");
+      const ctx = canvas.getContext("2d");
+      const timerEl = document.getElementById("timer");
+
+      const SEGMENTS = 24;
+      const SEG_GAP = 2.5;
+      const SEG_W = (canvas.width - (SEGMENTS - 1) * SEG_GAP) / SEGMENTS;
+
+      let targetLevel = 0; // dernière valeur reçue du backend (0..1)
+      let level = 0;       // valeur lissée affichée
+      let peak = 0;        // indicateur de crête avec décroissance
+      let visible = false;
+      let startedAt = null;
+      let clockTimer = null;
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // montée rapide, descente douce
+        level = targetLevel > level
+          ? level + (targetLevel - level) * 0.6
+          : level + (targetLevel - level) * 0.15;
+
+        peak = Math.max(peak - 0.008, level);
+
+        const lit = Math.round(level * SEGMENTS);
+        const peakIdx = Math.min(SEGMENTS - 1, Math.round(peak * SEGMENTS) - 1);
+
+        for (let i = 0; i < SEGMENTS; i++) {
+          const on = i < lit || (i === peakIdx && peak > 0.02);
+          const opacity = on ? 0.55 + (i % 4) * 0.12 : 0.14;
+          ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+          ctx.beginPath();
+          ctx.roundRect(i * (SEG_W + SEG_GAP), 0, SEG_W, canvas.height, 2);
+          ctx.fill();
+        }
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+
+      function updateClock() {
+        const seconds = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0;
+        const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const ss = String(seconds % 60).padStart(2, "0");
+        timerEl.textContent = `${mm}:${ss}`;
+      }
+
+      function setVisible(show) {
+        if (show === visible) return;
+        visible = show;
+        if (show) {
+          startedAt = Date.now();
+          updateClock();
+          clockTimer = setInterval(updateClock, 1000);
+        } else {
+          targetLevel = 0;
+          level = 0;
+          peak = 0;
+          startedAt = null;
+          clearInterval(clockTimer);
+          timerEl.textContent = "00:00";
+        }
+        if (window.meetmark) {
+          window.meetmark.send(show ? "overlay-show" : "overlay-hide");
+        }
+      }
+
+      function connect() {
+        const ws = new WebSocket(WS_URL);
+        ws.onmessage = ({ data }) => {
+          const msg = JSON.parse(data);
+          if (msg.type === "level") {
+            targetLevel = msg.value;
+          } else if (msg.type === "status") {
+            setVisible(msg.state === "recording");
+          }
+        };
+        ws.onclose = () => {
+          setVisible(false);
+          setTimeout(connect, 2000);
+        };
+        ws.onerror = () => ws.close();
+      }
+      connect();
+    </script>
+  </body>
+</html>

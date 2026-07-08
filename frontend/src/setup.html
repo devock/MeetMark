@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MeetMark — Installation</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        background: #f4f2f8;
+        color: #1c1a26;
+        user-select: none;
+        overflow: hidden;
+      }
+      .halo {
+        position: fixed; inset: 0; pointer-events: none;
+        background: radial-gradient(600px 340px at 88% -8%, rgba(124,107,255,0.10), transparent 60%),
+                    radial-gradient(420px 260px at 100% 100%, rgba(255,107,157,0.08), transparent 60%);
+      }
+      .wrap { position: relative; flex: 1; display: flex; flex-direction: column; padding: 28px 32px; min-height: 0; }
+      .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+      .brand-logo { width: 30px; height: 30px; }
+      .brand-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+      h1 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 6px; }
+      .sub { font-size: 13px; color: #8b8698; margin: 0 0 18px; }
+      .card {
+        background: #fff; border: 1px solid rgba(28,26,38,0.08); border-radius: 14px;
+        padding: 16px 18px; margin-bottom: 16px;
+      }
+      .dep { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; color: #4a4558; }
+      .dep::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #ff6b9d; flex: none; }
+      code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; background: rgba(28,26,38,0.05); padding: 2px 6px; border-radius: 5px; }
+      a { color: #7c6bff; }
+      .progress { height: 6px; border-radius: 999px; background: rgba(124,107,255,0.15); overflow: hidden; position: relative; margin-bottom: 12px; }
+      .progress::after {
+        content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 40%; border-radius: 999px;
+        background: linear-gradient(90deg,#7c6bff,#ff6b9d); animation: slide 1.2s ease-in-out infinite;
+      }
+      @keyframes slide { 0% { left: -40%; } 100% { left: 100%; } }
+      #log {
+        flex: 1; min-height: 0; overflow-y: auto; background: #1c1a26; color: #c9c5d6;
+        border-radius: 12px; padding: 12px 14px; font-family: ui-monospace, Menlo, monospace;
+        font-size: 11px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; user-select: text;
+      }
+      .actions { display: flex; gap: 10px; margin-top: 16px; flex: none; }
+      button {
+        font-size: 13px; font-weight: 600; padding: 9px 20px; border-radius: 9px; cursor: pointer; border: none;
+      }
+      .btn-primary { background: linear-gradient(135deg,#7c6bff,#ff6b9d); color: #fff; }
+      .btn-primary:disabled { background: #d8d3ea; cursor: default; }
+      .btn-ghost { background: #fff; color: #4a4558; border: 1px solid rgba(28,26,38,0.12); }
+      .hidden { display: none !important; }
+      .ok { color: #22a06b; font-weight: 600; font-size: 13px; }
+      .err { color: #dc2626; font-size: 12.5px; }
+      .spacer { flex: 1; }
+    </style>
+  </head>
+  <body>
+    <div class="halo"></div>
+    <div class="wrap">
+      <div class="brand">
+        <img src="assets/meetmark-icon.svg" alt="" class="brand-logo" />
+        <span class="brand-name">MeetMark</span>
+      </div>
+
+      <!-- Cas 1 : Python introuvable -->
+      <div id="view-python" class="hidden">
+        <h1>Python est introuvable</h1>
+        <p class="sub">MeetMark a besoin de Python 3.10 ou plus récent pour fonctionner.</p>
+        <div class="card">
+          <p style="font-size:13px; color:#4a4558; margin:0 0 10px;">Procédure d'installation :</p>
+          <ol style="font-size:13px; color:#4a4558; margin:0; padding-left:20px; line-height:1.9;">
+            <li>Téléchargez Python depuis <a href="#" id="python-link">python.org/downloads</a></li>
+            <li>Pendant l'installation, cochez <strong>« Add Python to PATH »</strong></li>
+            <li>Relancez la vérification ci-dessous</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Cas 2 : dépendances manquantes -->
+      <div id="view-deps" class="hidden">
+        <h1>Dépendances Python manquantes</h1>
+        <p class="sub">Ces paquets sont requis et ne sont pas installés :</p>
+        <div class="card" id="deps-card"></div>
+        <p class="sub" style="margin-bottom:0;">
+          Cliquez sur « Installer » pour lancer <code id="pip-cmd">python -m pip install -r requirements.txt</code>
+        </p>
+      </div>
+
+      <!-- Installation en cours / journal -->
+      <div id="view-install" class="hidden" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+        <h1 id="install-title">Installation en cours…</h1>
+        <p class="sub" id="install-sub">Téléchargement et installation des paquets (cela peut prendre plusieurs minutes).</p>
+        <div class="progress" id="install-progress"></div>
+        <div id="log"></div>
+      </div>
+
+      <div class="spacer" id="spacer"></div>
+
+      <p id="result-msg" class="hidden" style="margin:12px 0 0;"></p>
+
+      <div class="actions">
+        <button id="btn-install" class="btn-primary hidden">Installer les dépendances</button>
+        <button id="btn-retry" class="btn-ghost hidden">Réessayer</button>
+        <button id="btn-continue" class="btn-primary hidden">Lancer MeetMark</button>
+        <div class="spacer"></div>
+        <button id="btn-quit" class="btn-ghost">Quitter</button>
+      </div>
+    </div>
+
+    <script>
+      const viewPython  = document.getElementById("view-python");
+      const viewDeps    = document.getElementById("view-deps");
+      const viewInstall = document.getElementById("view-install");
+      const depsCard    = document.getElementById("deps-card");
+      const logEl       = document.getElementById("log");
+      const resultMsg   = document.getElementById("result-msg");
+      const spacer      = document.getElementById("spacer");
+      const installTitle    = document.getElementById("install-title");
+      const installSub      = document.getElementById("install-sub");
+      const installProgress = document.getElementById("install-progress");
+      const btnInstall  = document.getElementById("btn-install");
+      const btnRetry    = document.getElementById("btn-retry");
+      const btnContinue = document.getElementById("btn-continue");
+      const btnQuit     = document.getElementById("btn-quit");
+
+      function show(el, on = true) { el.classList.toggle("hidden", !on); }
+
+      function renderState(state) {
+        show(viewPython, false); show(viewDeps, false);
+        show(btnInstall, false); show(btnRetry, false); show(btnContinue, false);
+        show(resultMsg, false);
+
+        if (state.pythonMissing) {
+          show(viewPython);
+          show(btnRetry);
+        } else if (state.missing && state.missing.length > 0) {
+          depsCard.innerHTML = "";
+          state.missing.forEach((name) => {
+            const d = document.createElement("div");
+            d.className = "dep";
+            d.textContent = name;
+            depsCard.appendChild(d);
+          });
+          show(viewDeps);
+          show(btnInstall);
+        }
+      }
+
+      btnQuit.addEventListener("click", () => window.meetmark.send("setup-quit"));
+      btnRetry.addEventListener("click", () => window.meetmark.send("setup-retry"));
+      btnContinue.addEventListener("click", () => window.meetmark.send("setup-continue"));
+
+      btnInstall.addEventListener("click", () => {
+        show(viewDeps, false);
+        show(btnInstall, false);
+        show(spacer, false);
+        show(viewInstall);
+        installTitle.textContent = "Installation en cours…";
+        installSub.textContent = "Téléchargement et installation des paquets (cela peut prendre plusieurs minutes).";
+        show(installProgress);
+        logEl.textContent = "";
+        window.meetmark.send("setup-install");
+      });
+
+      document.getElementById("python-link").addEventListener("click", (e) => {
+        e.preventDefault();
+        window.meetmark.openExternal("https://www.python.org/downloads/");
+      });
+
+      window.meetmark.on("setup-log", (line) => {
+        logEl.textContent += line;
+        logEl.scrollTop = logEl.scrollHeight;
+      });
+
+      window.meetmark.on("setup-state", (state) => renderState(state));
+
+      window.meetmark.on("setup-done", ({ ok, error }) => {
+        show(installProgress, false);
+        if (ok) {
+          installTitle.textContent = "Installation terminée";
+          installSub.textContent = "Toutes les dépendances sont en place.";
+          resultMsg.className = "ok";
+          resultMsg.textContent = "✓ Prêt — MeetMark va démarrer.";
+          show(resultMsg);
+          show(btnContinue);
+        } else {
+          installTitle.textContent = "L'installation a échoué";
+          installSub.textContent = "Consultez le journal ci-dessus pour le détail.";
+          resultMsg.className = "err";
+          resultMsg.textContent = error || "Des dépendances restent manquantes. Réessayez ou installez-les manuellement.";
+          show(resultMsg);
+          show(btnRetry);
+        }
+      });
+
+      // État initial fourni par le process principal
+      window.meetmark.setupState().then(renderState);
+    </script>
+  </body>
+</html>

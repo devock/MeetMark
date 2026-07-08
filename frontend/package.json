@@ -1,0 +1,87 @@
+{
+  "name": "meetmark",
+  "version": "1.0.0",
+  "description": "Transcription vocale avec Whisper",
+  "author": "devock <seb.devaucresson@gmail.com>",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:css": "tailwindcss -i ./src/styles/input.css -o ./src/styles/output.css",
+    "watch:css": "tailwindcss -i ./src/styles/input.css -o ./src/styles/output.css --watch",
+    "build:icons": "node scripts/build-icons.js",
+    "dist:win": "npm run build:css && npm run build:icons && electron-builder --win",
+    "dist:win:portable": "npm run build:css && npm run build:icons && electron-builder --win portable",
+    "dist:linux": "npm run build:css && npm run build:icons && electron-builder --linux",
+    "dist": "npm run build:css && npm run build:icons && electron-builder --win --linux"
+  },
+  "build": {
+    "appId": "com.devock.meetmark",
+    "productName": "MeetMark",
+    "directories": {
+      "output": "dist"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "devock",
+        "repo": "MeetMark"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "!src/styles/input.css"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend",
+        "to": "backend",
+        "filter": [
+          "**/*",
+          "!__pycache__/**",
+          "!**/*.pyc",
+          "!.venv/**",
+          "!venv/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "synopsis": "Transcription vocale locale avec Whisper"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "autoprefixer": "^10.4.19",
+    "electron": "^31.0.0",
+    "electron-builder": "^26.15.3",
+    "eslint": "^9.14.0",
+    "globals": "^15.12.0",
+    "png-to-ico": "^3.0.2",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4"
+  }
+}
