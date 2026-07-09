@@ -40,7 +40,7 @@ cd frontend
 npm run build:icons              # génère build/icon.ico + build/icon.png depuis le SVG (inclus dans les scripts dist:*)
 npm run dist:win                 # Windows : installateur NSIS + exécutable portable
 npm run dist:win:portable        # Windows : exécutable portable seul
-npm run dist:linux               # AppImage Linux (à lancer sous Linux/WSL de préférence)
+npm run dist:linux               # AppImage + deb Linux (à lancer sous Linux/WSL de préférence)
 npm run dist                     # les deux
 ```
 
@@ -51,7 +51,7 @@ Notes :
 ## CI / Releases
 
 - `.github/workflows/ci.yml` : sur push/PR — ruff + pytest (dépendances légères uniquement) côté backend, eslint + build CSS côté frontend.
-- `.github/workflows/release.yml` : sur tag `v*` — build electron-builder Windows + Linux et publication sur la GitHub Release. **electron-updater** (intégré dans `frontend/main.js`, config `publish` dans `package.json`) utilise ces releases pour la mise à jour automatique des apps packagées.
+- `.github/workflows/release.yml` : sur tag `v*` — build electron-builder Windows (NSIS + portable) + Linux (AppImage + deb) et publication sur la GitHub Release (`releaseType: release`, publiée directement — pas de brouillon). **Important : le tag doit correspondre à la version de `frontend/package.json`** (ex. version `1.0.0` → tag `v1.0.0`), electron-builder publie sous cette version. **electron-updater** (intégré dans `frontend/main.js`, config `publish` dans `package.json`) utilise ces releases pour la mise à jour automatique des apps packagées.
 
 ## Architecture
 

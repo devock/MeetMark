@@ -1,6 +1,6 @@
 {
   "name": "meetmark",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Transcription vocale avec Whisper",
   "author": "devock <seb.devaucresson@gmail.com>",
   "main": "main.js",
@@ -24,7 +24,8 @@
       {
         "provider": "github",
         "owner": "devock",
-        "repo": "MeetMark"
+        "repo": "MeetMark",
+        "releaseType": "release"
       }
     ],
     "files": [
@@ -63,11 +64,16 @@
     },
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
       "icon": "build/icon.png",
+      "maintainer": "devock <seb.devaucresson@gmail.com>",
       "category": "Utility",
       "synopsis": "Transcription vocale locale avec Whisper"
+    },
+    "deb": {
+      "artifactName": "${name}_${version}_${arch}.${ext}"
     }
   },
   "dependencies": {
