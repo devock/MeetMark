@@ -3,6 +3,7 @@
   "version": "1.0.1",
   "description": "Transcription vocale avec Whisper",
   "author": "devock <seb.devaucresson@gmail.com>",
+  "homepage": "https://github.com/devock/MeetMark",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
